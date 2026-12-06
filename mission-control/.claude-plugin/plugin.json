@@ -1,0 +1,6 @@
+{
+  "name": "mission-control",
+  "version": "0.1.0",
+  "description": "A live pane of every subagent: what it is doing, its model, time and tokens",
+  "types": "./types/index.d.ts"
+}

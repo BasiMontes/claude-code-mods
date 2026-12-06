@@ -1,0 +1,12 @@
+{
+  "name": "claude-code-mods",
+  "owner": { "name": "BasiMontes" },
+  "plugins": [
+    { "name": "usage-meter", "source": "./usage-meter" },
+    { "name": "context-bar", "source": "./context-bar" },
+    { "name": "modo-aprendiz", "source": "./modo-aprendiz" },
+    { "name": "prompt-enhancer", "source": "./prompt-enhancer" },
+    { "name": "mission-control", "source": "./mission-control" },
+    { "name": "modelo-justo", "source": "./modelo-justo" }
+  ]
+}

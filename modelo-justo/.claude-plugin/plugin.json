@@ -1,0 +1,5 @@
+{
+  "name": "modelo-justo",
+  "version": "0.1.0",
+  "description": "Picks Haiku, Sonnet or Opus for each generic subagent by task difficulty, and hints when the main chat could use a cheaper model"
+}

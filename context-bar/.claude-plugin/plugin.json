@@ -1,0 +1,6 @@
+{
+  "name": "context-bar",
+  "version": "0.1.0",
+  "description": "Shows how full the context window is and when it is time to open a new chat",
+  "types": "./types/index.d.ts"
+}

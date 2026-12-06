@@ -1,0 +1,6 @@
+{
+  "name": "prompt-enhancer",
+  "version": "0.1.0",
+  "description": "One button above the prompt turns a loose idea into a structured prompt",
+  "types": "./types/index.d.ts"
+}
