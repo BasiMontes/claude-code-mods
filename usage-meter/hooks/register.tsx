@@ -132,16 +132,16 @@ export const register: Register = on => {
               <Box width={LABEL_CELLS}>
                 <Text>{ROW_LABELS[w.kind] ?? w.kind}</Text>
               </Box>
-              <Box width={BAR_CELLS} flexDirection="row">
-                <Text color={role}>{FILLED.repeat(filled)}</Text>
-                <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
-              </Box>
               <Box width={PERCENT_CELLS} justifyContent="flex-end">
                 <Text tabular color={role}>
                   {w.percentUsed} %
                 </Text>
               </Box>
               {reset !== undefined && <Text dimColor>{reset}</Text>}
+              <Box width={BAR_CELLS} flexDirection="row">
+                <Text color={role}>{FILLED.repeat(filled)}</Text>
+                <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
+              </Box>
             </Box>
           )
         })}

@@ -143,16 +143,16 @@ export const register: Register = on => {
             <Box width={LABEL_CELLS}>
               <Text>Contexto</Text>
             </Box>
-            <Box width={BAR_CELLS} flexDirection="row">
-              <Text color={role}>{FILLED.repeat(filled)}</Text>
-              <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
-            </Box>
             <Box width={PERCENT_CELLS} justifyContent="flex-end">
               <Text tabular color={role}>
                 {percent} %
               </Text>
             </Box>
             {detail !== '' && <Text dimColor>{detail}</Text>}
+            <Box width={BAR_CELLS} flexDirection="row">
+              <Text color={role}>{FILLED.repeat(filled)}</Text>
+              <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
+            </Box>
           </Box>
         )}
         {draft && <Button key="mejorar" label="Mejorar Prompt" onPress={() => askCommand($)} />}
