@@ -32,9 +32,9 @@ test('the band shows the 5-hour window, its bar and the time to its reset', asyn
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /^Uso 5 h$/ }))?.text).toBe('Uso 5 h')
-    // 42 % of 10 cells is 4 filled, 6 empty.
-    expect((await ui.find({ type: 'Text', text: /^▰{4}$/ }))?.props.color).toBe('accent')
-    expect((await ui.find({ type: 'Text', text: /^▱{6}$/ }))?.props.dimColor).toBe(true)
+    // 42 % of 8 cells is 3 filled, 5 empty.
+    expect((await ui.find({ type: 'Text', text: /^▰{3}$/ }))?.props.color).toBe('accent')
+    expect((await ui.find({ type: 'Text', text: /^▱{5}$/ }))?.props.dimColor).toBe(true)
     expect((await ui.find({ type: 'Text', text: /%/ }))?.text).toBe('42 %')
     expect((await ui.find({ type: 'Text', text: /reinicio/ }))?.text).toBe('reinicio en 2 h 30 min')
     await ui.unmount()
@@ -54,8 +54,8 @@ test('a window past its alert line is drawn in the danger role', async ($, on) =
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  // 93 % of 10 cells is 9 filled.
-  expect((await ui.find({ type: 'Text', text: /^▰{9}$/ }))?.props.color).toBe('danger')
+  // 93 % of 8 cells is 7 filled.
+  expect((await ui.find({ type: 'Text', text: /^▰{7}$/ }))?.props.color).toBe('danger')
   await ui.unmount()
 })
 

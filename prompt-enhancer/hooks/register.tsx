@@ -1,7 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-const hasDraft = atom({ plugin: 'prompt-enhancer', key: 'hasDraft' } as const, false)
 const isBusy = atom({ plugin: 'prompt-enhancer', key: 'isBusy' } as const, false)
 // The idea as typed before the last rewrite, so one press can bring it back.
 const previous = atom({ plugin: 'prompt-enhancer', key: 'previous' } as const, null)
@@ -21,6 +20,20 @@ const SYSTEM = [
   'Keep it as short as the idea allows.',
 ].join('\n')
 
+// One blank line before every heading and no run of blank lines, so the spacing
+// is the same whatever the model returned.
+function tidy(text: string): string {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map(line => line.trimEnd())
+    .join('\n')
+    .replace(/\n{2,}(?=#{1,6} )/g, '\n')
+    .replace(/\n(?=#{1,6} )/g, '\n\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 async function enhance($: EngineInterface, idea: string): Promise<string | undefined> {
   await update($, isBusy, () => true)
   try {
@@ -28,7 +41,7 @@ async function enhance($: EngineInterface, idea: string): Promise<string | undef
     if (!reply.isAnswered) {
       return `No he podido mejorar el prompt (${reply.reason}).`
     }
-    const filled = await $.prompt.fill({ text: reply.text.trim(), mode: 'replace' })
+    const filled = await $.prompt.fill({ text: tidy(reply.text), mode: 'replace' })
     if (!filled.isFilled) {
       return 'No he podido escribir en el cuadro del prompt.'
     }
@@ -52,18 +65,6 @@ async function enhanceDraft($: EngineInterface): Promise<void> {
   if (problem !== undefined) {
     $.ui.toast(problem)
   }
-}
-
-// Puts "/mejorar <idea>" in the box so the person sends it; the command does the rewrite.
-async function askCommand($: EngineInterface): Promise<void> {
-  const { text } = await $.prompt.read()
-  const idea = text.trim().replace(/^\/mejorar\s*/, '')
-  if (idea === '') {
-    $.ui.toast('Escribe primero una idea en el cuadro del prompt')
-
-    return
-  }
-  await $.prompt.fill({ text: `/mejorar ${idea}`, mode: 'replace' })
 }
 
 async function restore($: EngineInterface): Promise<void> {
@@ -98,15 +99,6 @@ export const register: Register = on => {
     return { text: problem ?? 'Prompt mejorado: revísalo en el cuadro y envíalo.', isTextDisplayOnly: true }
   })
 
-  on('prompt.change', async ($, e, next) => {
-    const hasText = e.text.trim() !== ''
-    if ((await read($, hasDraft)) !== hasText) {
-      await update($, hasDraft, () => hasText)
-    }
-
-    return next(e)
-  })
-
   on('prompt.submit', async ($, e, next) => {
     if ((await read($, previous)) !== null) {
       await update($, previous, () => null)
@@ -123,16 +115,14 @@ export const register: Register = on => {
     if (await read($, isBusy)) {
       return <Text dimColor>Mejorando tu prompt…</Text>
     }
-    const draft = await read($, hasDraft)
-    const idea = await read($, previous)
-    if (!draft && idea === null) {
+    // "Mejorar Prompt" lives in the context bar; this row only offers the undo.
+    if ((await read($, previous)) === null) {
       return next(e)
     }
 
     return (
       <Box>
-        {draft && <Button key="enhance" label="Mejorar Prompt" onPress={() => askCommand($)} />}
-        {idea !== null && <Button key="undo" label="Deshacer" onPress={() => restore($)} />}
+        <Button key="undo" label="Deshacer" onPress={() => restore($)} />
       </Box>
     )
   })

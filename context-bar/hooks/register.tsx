@@ -7,6 +7,7 @@ import type { ContextFill } from '../types'
 const fill = atom({ plugin: 'context-bar', key: 'fill' } as const, { window: 0 }, {
   shape: 'fill-1',
 })
+const hasDraft = atom({ plugin: 'context-bar', key: 'hasDraft' } as const, false)
 
 // Rule-of-thumb thresholds: a long thread re-sends its whole history on every
 // request, so past three quarters a fresh chat (or a handoff) is the cheaper path.
@@ -15,7 +16,9 @@ const NEW_CHAT_AT = 75
 
 // Same columns as usage-meter, so the two bands line up.
 const LABEL_CELLS = 9
-const BAR_CELLS = 10
+// Shorter than the label and percent columns allow: a glyph draws wider than one cell,
+// so a longer bar ran into the percent text.
+const BAR_CELLS = 8
 const PERCENT_CELLS = 6
 const FILLED = '▰'
 const EMPTY = '▱'
@@ -72,6 +75,18 @@ function warn($: EngineInterface, f: ContextFill): void {
   }
 }
 
+// Puts "/mejorar <idea>" in the box so the person sends it; the command does the rewrite.
+async function askCommand($: EngineInterface): Promise<void> {
+  const { text } = await $.prompt.read()
+  const idea = text.trim().replace(/^\/mejorar\s*/, '')
+  if (idea === '') {
+    $.ui.toast('Escribe primero una idea en el cuadro del prompt')
+
+    return
+  }
+  await $.prompt.fill({ text: `/mejorar ${idea}`, mode: 'replace' })
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const usage = await $.session.usage()
@@ -90,35 +105,57 @@ export const register: Register = on => {
     return next(e)
   })
 
+  on('prompt.change', async ($, e, next) => {
+    const hasText = e.text.trim() !== ''
+    if ((await read($, hasDraft)) !== hasText) {
+      await update($, hasDraft, () => hasText)
+    }
+
+    return next(e)
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const f = await read($, fill)
     const percent = percentOf(f)
-    if (e.props.hasSurvey || percent === undefined) {
+    const draft = await read($, hasDraft)
+    if (e.props.hasSurvey || (percent === undefined && !draft)) {
       return next(e)
     }
-    const { Box, Text } = $.ui.resolve(e)
-    const role = fillRole(percent)
-    const filled = Math.round((Math.min(100, Math.max(0, percent)) / 100) * BAR_CELLS)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const role = percent === undefined ? undefined : fillRole(percent)
+    const filled =
+      percent === undefined ? 0 : Math.round((Math.min(100, Math.max(0, percent)) / 100) * BAR_CELLS)
     const size = f.tokens === undefined ? undefined : `${tokens(f.tokens)} de ${tokens(f.window)}`
     const advice =
-      percent >= NEW_CHAT_AT ? 'abre un chat nuevo' : percent >= WARN_AT ? 'piensa en cerrar este hilo' : undefined
+      percent === undefined
+        ? undefined
+        : percent >= NEW_CHAT_AT
+          ? 'abre un chat nuevo'
+          : percent >= WARN_AT
+            ? 'piensa en cerrar este hilo'
+            : undefined
     const detail = [size, advice].filter(part => part !== undefined).join(' · ')
 
     return (
-      <Box gap={1} alignItems="center">
-        <Box width={LABEL_CELLS}>
-          <Text>Contexto</Text>
-        </Box>
-        <Box width={BAR_CELLS} flexDirection="row">
-          <Text color={role}>{FILLED.repeat(filled)}</Text>
-          <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
-        </Box>
-        <Box width={PERCENT_CELLS} justifyContent="flex-end">
-          <Text tabular color={role}>
-            {percent} %
-          </Text>
-        </Box>
-        {detail !== '' && <Text dimColor>{detail}</Text>}
+      <Box flexDirection="column">
+        {percent !== undefined && (
+          <Box gap={1} alignItems="center">
+            <Box width={LABEL_CELLS}>
+              <Text>Contexto</Text>
+            </Box>
+            <Box width={BAR_CELLS} flexDirection="row">
+              <Text color={role}>{FILLED.repeat(filled)}</Text>
+              <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
+            </Box>
+            <Box width={PERCENT_CELLS} justifyContent="flex-end">
+              <Text tabular color={role}>
+                {percent} %
+              </Text>
+            </Box>
+            {detail !== '' && <Text dimColor>{detail}</Text>}
+          </Box>
+        )}
+        {draft && <Button key="mejorar" label="Mejorar Prompt" onPress={() => askCommand($)} />}
       </Box>
     )
   })

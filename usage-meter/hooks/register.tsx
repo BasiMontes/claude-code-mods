@@ -26,7 +26,9 @@ const TICK_MS = 60_000
 
 // Same columns as context-bar, so the two bands line up.
 const LABEL_CELLS = 9
-const BAR_CELLS = 10
+// Shorter than the label and percent columns allow: a glyph draws wider than one cell,
+// so a longer bar ran into the percent text.
+const BAR_CELLS = 8
 const PERCENT_CELLS = 6
 const FILLED = '▰'
 const EMPTY = '▱'
