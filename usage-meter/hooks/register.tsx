@@ -14,16 +14,32 @@ const LABELS: Record<string, string> = {
   seven_day: '7 días',
   spend_limit: 'gasto',
 }
+const ROW_LABELS: Record<string, string> = {
+  five_hour: 'Uso 5 h',
+  seven_day: 'Uso 7 d',
+  spend_limit: 'Gasto',
+}
 const ORDER = ['five_hour', 'seven_day', 'spend_limit']
 const WARN_AT = 70
 const ALERT_AT = 90
-const BAR_CELLS = 10
 const TICK_MS = 60_000
 
-function bar(percent: number): string {
-  const filled = Math.max(0, Math.min(BAR_CELLS, Math.round((percent / 100) * BAR_CELLS)))
+// Same columns as context-bar, so the two bands line up.
+const LABEL_CELLS = 9
+const BAR_CELLS = 10
+const PERCENT_CELLS = 6
+const FILLED = '▰'
+const EMPTY = '▱'
 
-  return '▰'.repeat(filled) + '▱'.repeat(BAR_CELLS - filled)
+type Role = 'accent' | 'warning' | 'danger'
+
+// Theme roles only: the app sets their colors and their contrast in each mode.
+function fillRole(percent: number): Role {
+  if (percent >= ALERT_AT) {
+    return 'danger'
+  }
+
+  return percent >= WARN_AT ? 'warning' : 'accent'
 }
 
 function untilReset(resetsAt: string | undefined, at: number): string | undefined {
@@ -103,18 +119,28 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
 
     return (
-      <Box>
-        <Text dimColor>Uso </Text>
-        {list.map((w, i) => {
+      <Box flexDirection="column">
+        {list.map(w => {
           const reset = untilReset(w.resetsAt, at)
-          const color = w.percentUsed >= ALERT_AT ? 'error' : w.percentUsed >= WARN_AT ? 'warning' : undefined
+          const role = fillRole(w.percentUsed)
+          const filled = Math.round((Math.min(100, Math.max(0, w.percentUsed)) / 100) * BAR_CELLS)
 
           return (
-            <Text color={color} dimColor={color === undefined}>
-              {i > 0 ? '  ·  ' : ''}
-              {LABELS[w.kind] ?? w.kind} {bar(w.percentUsed)} {w.percentUsed} %
-              {reset === undefined ? '' : ` · ${reset}`}
-            </Text>
+            <Box key={w.kind} gap={1} alignItems="center">
+              <Box width={LABEL_CELLS}>
+                <Text>{ROW_LABELS[w.kind] ?? w.kind}</Text>
+              </Box>
+              <Box width={BAR_CELLS} flexDirection="row">
+                <Text color={role}>{FILLED.repeat(filled)}</Text>
+                <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
+              </Box>
+              <Box width={PERCENT_CELLS} justifyContent="flex-end">
+                <Text tabular color={role}>
+                  {w.percentUsed} %
+                </Text>
+              </Box>
+              {reset !== undefined && <Text dimColor>{reset}</Text>}
+            </Box>
           )
         })}
       </Box>

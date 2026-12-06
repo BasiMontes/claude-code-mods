@@ -54,6 +54,18 @@ async function enhanceDraft($: EngineInterface): Promise<void> {
   }
 }
 
+// Puts "/mejorar <idea>" in the box so the person sends it; the command does the rewrite.
+async function askCommand($: EngineInterface): Promise<void> {
+  const { text } = await $.prompt.read()
+  const idea = text.trim().replace(/^\/mejorar\s*/, '')
+  if (idea === '') {
+    $.ui.toast('Escribe primero una idea en el cuadro del prompt')
+
+    return
+  }
+  await $.prompt.fill({ text: `/mejorar ${idea}`, mode: 'replace' })
+}
+
 async function restore($: EngineInterface): Promise<void> {
   const idea = await read($, previous)
   if (idea === null) {
@@ -119,7 +131,7 @@ export const register: Register = on => {
 
     return (
       <Box>
-        {draft && <Button key="enhance" label="Mejorar prompt" onPress={() => enhanceDraft($)} />}
+        {draft && <Button key="enhance" label="Mejorar Prompt" onPress={() => askCommand($)} />}
         {idea !== null && <Button key="undo" label="Deshacer" onPress={() => restore($)} />}
       </Box>
     )

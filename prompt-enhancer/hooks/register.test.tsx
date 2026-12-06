@@ -21,12 +21,9 @@ const BAND = {
   },
 } as const
 
-test('the button rewrites the draft as a structured prompt, and undo brings the idea back', async ($, on) => {
+test('the button writes /mejorar with the draft into the box, ready to send', async ($, on) => {
   const fills: string[] = []
   on('prompt.read', () => ({ value: { text: 'arregla el login que falla', cursor: 0 } }))
-  on('model.complete', () => ({
-    value: { isAnswered: true, text: '## Objetivo\nArreglar el login.\n', usage: USAGE },
-  }))
   on('prompt.fill', (_, e) => {
     fills.push(e.text)
 
@@ -42,9 +39,7 @@ test('the button rewrites the draft as a structured prompt, and undo brings the 
     fills.length = 0
     const ui = await $.ui.mount({ ...BAND, surface })
     await ui.press({ key: 'enhance' })
-    expect(fills).toEqual(['## Objetivo\nArreglar el login.'])
-    await ui.press({ key: 'undo' })
-    expect(fills).toEqual(['## Objetivo\nArreglar el login.', 'arregla el login que falla'])
+    expect(fills).toEqual(['/mejorar arregla el login que falla'])
     await ui.unmount()
   }
 })

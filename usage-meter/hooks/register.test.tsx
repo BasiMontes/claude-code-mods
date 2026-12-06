@@ -16,7 +16,7 @@ const BAND = {
   },
 } as const
 
-test('the band shows the 5-hour window and the time to its reset', async ($, on) => {
+test('the band shows the 5-hour window, its bar and the time to its reset', async ($, on) => {
   on('session.usage', () => ({
     value: {
       startedAt: NOW,
@@ -31,11 +31,32 @@ test('the band shows the 5-hour window and the time to its reset', async ($, on)
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    const row = await ui.find({ type: 'Text', text: /5 h/ })
-    expect(row?.text).toContain('42 %')
-    expect(row?.text).toContain('reinicio en 2 h 30 min')
+    expect((await ui.find({ type: 'Text', text: /^Uso 5 h$/ }))?.text).toBe('Uso 5 h')
+    // 42 % of 10 cells is 4 filled, 6 empty.
+    expect((await ui.find({ type: 'Text', text: /^▰{4}$/ }))?.props.color).toBe('accent')
+    expect((await ui.find({ type: 'Text', text: /^▱{6}$/ }))?.props.dimColor).toBe(true)
+    expect((await ui.find({ type: 'Text', text: /%/ }))?.text).toBe('42 %')
+    expect((await ui.find({ type: 'Text', text: /reinicio/ }))?.text).toBe('reinicio en 2 h 30 min')
     await ui.unmount()
   }
+})
+
+test('a window past its alert line is drawn in the danger role', async ($, on) => {
+  on('session.usage', () => ({
+    value: {
+      startedAt: NOW,
+      context: { window: 200_000 },
+      rateLimits: [{ kind: 'five_hour', percentUsed: 93 }],
+    },
+  }))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  // 93 % of 10 cells is 9 filled.
+  expect((await ui.find({ type: 'Text', text: /^▰{9}$/ }))?.props.color).toBe('danger')
+  await ui.unmount()
 })
 
 test('with no reading yet the band draws nothing of its own', async ($, on) => {

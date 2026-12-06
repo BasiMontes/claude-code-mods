@@ -12,15 +12,26 @@ const fill = atom({ plugin: 'context-bar', key: 'fill' } as const, { window: 0 }
 // request, so past three quarters a fresh chat (or a handoff) is the cheaper path.
 const WARN_AT = 50
 const NEW_CHAT_AT = 75
+
+// Same columns as usage-meter, so the two bands line up.
+const LABEL_CELLS = 9
 const BAR_CELLS = 10
+const PERCENT_CELLS = 6
+const FILLED = '▰'
+const EMPTY = '▱'
+
+type Role = 'accent' | 'warning' | 'danger'
+
+// Theme roles only: the app sets their colors and their contrast in each mode.
+function fillRole(percent: number): Role {
+  if (percent >= NEW_CHAT_AT) {
+    return 'danger'
+  }
+
+  return percent >= WARN_AT ? 'warning' : 'accent'
+}
 
 let hasWarned = false
-
-function bar(percent: number): string {
-  const filled = Math.max(0, Math.min(BAR_CELLS, Math.round((percent / 100) * BAR_CELLS)))
-
-  return '▰'.repeat(filled) + '▱'.repeat(BAR_CELLS - filled)
-}
 
 function tokens(n: number): string {
   if (n >= 1_000_000) {
@@ -85,21 +96,30 @@ export const register: Register = on => {
     if (e.props.hasSurvey || percent === undefined) {
       return next(e)
     }
-    const { Text } = $.ui.resolve(e)
-    const color = percent >= NEW_CHAT_AT ? 'error' : percent >= WARN_AT ? 'warning' : undefined
+    const { Box, Text } = $.ui.resolve(e)
+    const role = fillRole(percent)
+    const filled = Math.round((Math.min(100, Math.max(0, percent)) / 100) * BAR_CELLS)
+    const size = f.tokens === undefined ? undefined : `${tokens(f.tokens)} de ${tokens(f.window)}`
     const advice =
-      percent >= NEW_CHAT_AT
-        ? ' · abre un chat nuevo'
-        : percent >= WARN_AT
-          ? ' · piensa en cerrar este hilo pronto'
-          : ''
-    const size = f.tokens === undefined ? '' : ` (${tokens(f.tokens)} de ${tokens(f.window)})`
+      percent >= NEW_CHAT_AT ? 'abre un chat nuevo' : percent >= WARN_AT ? 'piensa en cerrar este hilo' : undefined
+    const detail = [size, advice].filter(part => part !== undefined).join(' · ')
 
     return (
-      <Text color={color} dimColor={color === undefined}>
-        Contexto {bar(percent)} {percent} %{size}
-        {advice}
-      </Text>
+      <Box gap={1} alignItems="center">
+        <Box width={LABEL_CELLS}>
+          <Text>Contexto</Text>
+        </Box>
+        <Box width={BAR_CELLS} flexDirection="row">
+          <Text color={role}>{FILLED.repeat(filled)}</Text>
+          <Text dimColor>{EMPTY.repeat(BAR_CELLS - filled)}</Text>
+        </Box>
+        <Box width={PERCENT_CELLS} justifyContent="flex-end">
+          <Text tabular color={role}>
+            {percent} %
+          </Text>
+        </Box>
+        {detail !== '' && <Text dimColor>{detail}</Text>}
+      </Box>
     )
   })
 }
