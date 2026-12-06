@@ -7,7 +7,6 @@ import type { ContextFill } from '../types'
 const fill = atom({ plugin: 'context-bar', key: 'fill' } as const, { window: 0 }, {
   shape: 'fill-1',
 })
-const hasDraft = atom({ plugin: 'context-bar', key: 'hasDraft' } as const, false)
 
 // Rule-of-thumb thresholds: a long thread re-sends its whole history on every
 // request, so past three quarters a fresh chat (or a handoff) is the cheaper path.
@@ -105,20 +104,10 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('prompt.change', async ($, e, next) => {
-    const hasText = e.text.trim() !== ''
-    if ((await read($, hasDraft)) !== hasText) {
-      await update($, hasDraft, () => hasText)
-    }
-
-    return next(e)
-  })
-
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const f = await read($, fill)
     const percent = percentOf(f)
-    const draft = await read($, hasDraft)
-    if (e.props.hasSurvey || (percent === undefined && !draft)) {
+    if (e.props.hasSurvey) {
       return next(e)
     }
     const { Box, Button, Text } = $.ui.resolve(e)
@@ -155,7 +144,7 @@ export const register: Register = on => {
             </Box>
           </Box>
         )}
-        {draft && <Button key="mejorar" label="Mejorar Prompt" onPress={() => askCommand($)} />}
+        <Button key="mejorar" label="Mejorar Prompt" onPress={() => askCommand($)} />
       </Box>
     )
   })
